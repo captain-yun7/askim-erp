@@ -29,6 +29,8 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
   const [rows, setRows] = useState<PreviewRow[]>([])
   const [paymentMethod, setPaymentMethod] = useState<(typeof PAYMENT_OPTIONS)[number]['value']>('corporate_card')
   const [skipDuplicates, setSkipDuplicates] = useState(true)
+  // 위 '항목 미매칭'·'중복' 개수를 누르면 그 행만 보기 (2026-11-27 요청)
+  const [only, setOnly] = useState<'unmatched' | 'duplicate' | null>(null)
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -45,6 +47,7 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
       }
       setPreview(res.preview)
       setRows(res.preview.rows)
+      setOnly(null)
     })
   }
 
@@ -54,6 +57,17 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
 
   const toInsert = rows.filter((r) => !(skipDuplicates && r.duplicate))
   const unmatched = rows.filter((r) => r.categoryId == null).length
+  const duplicates = rows.filter((r) => r.duplicate).length
+  const shown = rows
+    .map((r, i) => ({ r, i }))
+    .filter(({ r }) => (only === 'unmatched' ? r.categoryId == null : only === 'duplicate' ? r.duplicate : true))
+  const toggle = (k: 'unmatched' | 'duplicate') => setOnly((p) => (p === k ? null : k))
+  const chip = (k: 'unmatched' | 'duplicate', n: number) =>
+    cn(
+      'rounded-md px-1.5 py-0.5 enabled:cursor-pointer enabled:hover:bg-accent/60 disabled:cursor-default',
+      n > 0 && 'text-accent-foreground',
+      only === k && 'bg-accent ring-1 ring-accent-foreground/40',
+    )
 
   function submit() {
     start(async () => {
@@ -119,8 +133,17 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
             <span>
               읽은 행 <b>{preview.summary.total.toLocaleString()}</b>건 · 합계 <b>₩{formatKRW(preview.summary.amount)}</b>
             </span>
-            <span className={cn(unmatched && 'text-accent-foreground')}>항목 미매칭 <b>{unmatched}</b>건</span>
-            <span className={cn(preview.summary.duplicates && 'text-accent-foreground')}>중복 <b>{preview.summary.duplicates}</b>건</span>
+            <button type="button" data-filter="unmatched" aria-pressed={only === 'unmatched'} disabled={!unmatched && only !== 'unmatched'} onClick={() => toggle('unmatched')} className={chip('unmatched', unmatched)}>
+              항목 미매칭 <b>{unmatched}</b>건
+            </button>
+            <button type="button" data-filter="duplicate" aria-pressed={only === 'duplicate'} disabled={!duplicates && only !== 'duplicate'} onClick={() => toggle('duplicate')} className={chip('duplicate', duplicates)}>
+              중복 <b>{duplicates}</b>건
+            </button>
+            {only && (
+              <button type="button" onClick={() => setOnly(null)} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                {shown.length}행만 보는 중 · 전체 보기
+              </button>
+            )}
             {preview.issues.length > 0 && <span className="text-destructive">건너뛴 행 {preview.issues.length}건 (날짜·금액 오류)</span>}
             <span className="ml-auto text-muted-foreground">시트: {preview.sheet}</span>
           </div>
@@ -147,7 +170,7 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((r, i) => (
+                {shown.map(({ r, i }) => (
                   <TableRow key={r.rowNo} className={cn('text-xs', r.duplicate && skipDuplicates && 'opacity-45 line-through')}>
                     <TableCell className="text-muted-foreground">{r.rowNo}</TableCell>
                     <TableCell className="font-mono">{r.expenseDate}</TableCell>
