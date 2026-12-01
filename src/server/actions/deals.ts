@@ -55,6 +55,13 @@ const numStrSchema = z
     return isNaN(n) ? null : n.toString()
   })
 
+// 총매출·총매입이 비어 있으면 금액+부가세로 채운다 — 비어 있으면 합계·리포트에서 부가세가 빠짐 (2026-12-01 AO260906)
+function fillGross(d: { salesAmountNet?: string | null; salesVat?: string | null; salesAmountGross?: string | null; purchaseAmountNet?: string | null; purchaseVat?: string | null; purchaseAmountGross?: string | null }) {
+  const sum = (a?: string | null, b?: string | null) => String(Number(a ?? 0) + Number(b ?? 0))
+  if (d.salesAmountGross == null && (d.salesAmountNet != null || d.salesVat != null)) d.salesAmountGross = sum(d.salesAmountNet, d.salesVat)
+  if (d.purchaseAmountGross == null && (d.purchaseAmountNet != null || d.purchaseVat != null)) d.purchaseAmountGross = sum(d.purchaseAmountNet, d.purchaseVat)
+}
+
 const dealSchema = z.object({
   // 등록 시 필수 (2026-09-17 피드백: 자동 채번 폐지 — 고객사 자체 코드 체계 사용). 수정 시 비우면 기존 코드 유지
   dealCode: z
@@ -168,6 +175,7 @@ export async function createDeal(raw: unknown) {
     data.salesInvoiceDate = null
     data.purchaseInvoiceDate = null
   }
+  fillGross(data)
   data.fxRate = await autoFxRate(data)
 
   try {
@@ -232,6 +240,7 @@ export async function updateDeal(id: string, raw: unknown) {
     return { error: '거래 완료 처리는 회계만 가능합니다' }
   }
 
+  fillGross(parsed.data)
   parsed.data.fxRate = await autoFxRate(parsed.data, existing)
   await db
     .update(deal)
