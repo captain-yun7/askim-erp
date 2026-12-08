@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CounterpartyCombobox } from '@/components/deals/counterparty-combobox'
 import { createDeal } from '@/server/actions/deals'
+import { parseSettlement } from '@/lib/settlement'
 
 type Cat = { id: number; nameKo: string }
 type User = { id: string; name: string }
@@ -41,6 +42,7 @@ export function DealQuickAdd({
     itemName: '',
     salesAmountNet: '',
     purchaseAmountNet: '',
+    settlement: '', // 결산연월일 (2026-12-08 요청) — 비워도 됨
   }))
   const set = (patch: Partial<typeof form>) => setForm((p) => ({ ...p, ...patch }))
 
@@ -51,6 +53,11 @@ export function DealQuickAdd({
     }
     if (!form.categoryId) {
       toast.error('상품구분을 선택해 주세요')
+      return
+    }
+    const settle = parseSettlement(form.settlement)
+    if (!settle) {
+      toast.error('결산연월일은 2026-10-30 처럼 입력해 주세요')
       return
     }
     const sales = Number(form.salesAmountNet.replace(/,/g, '')) || 0
@@ -65,6 +72,9 @@ export function DealQuickAdd({
         issuerCounterpartyId: form.issuerCounterpartyId,
         supplierCounterpartyId: form.supplierCounterpartyId,
         itemName: form.itemName || null,
+        settlementYear: settle.year,
+        settlementMonth: settle.month,
+        settlementDay: settle.day,
         salesAmountNet: sales ? String(sales) : undefined,
         salesVat: sales ? String(Math.round(sales * 0.1)) : undefined,
         salesAmountGross: sales ? String(sales + Math.round(sales * 0.1)) : undefined,
@@ -75,7 +85,7 @@ export function DealQuickAdd({
       if (res.error) toast.error(res.error)
       else {
         toast.success(`거래 등록: ${'deal' in res && res.deal ? res.deal.dealCode : ''}`)
-        set({ dealCode: '', issuerCounterpartyId: null, supplierCounterpartyId: null, itemName: '', salesAmountNet: '', purchaseAmountNet: '' })
+        set({ dealCode: '', issuerCounterpartyId: null, supplierCounterpartyId: null, itemName: '', salesAmountNet: '', purchaseAmountNet: '', settlement: '' })
       }
     })
   }
@@ -155,6 +165,9 @@ export function DealQuickAdd({
         </L>
         <L label="매입금">
           <Input className="h-8 w-28 text-right font-mono" inputMode="numeric" value={form.purchaseAmountNet} onChange={(e) => set({ purchaseAmountNet: e.target.value })} />
+        </L>
+        <L label="결산연월일">
+          <Input className="h-8 w-28 font-mono" inputMode="numeric" placeholder="2026-10-30" aria-label="결산연월일" value={form.settlement} onChange={(e) => set({ settlement: e.target.value })} />
         </L>
         <div className="flex gap-1.5 pb-0.5">
           <Button size="sm" className="h-8" disabled={pending} onClick={submit}>
