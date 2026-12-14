@@ -14,7 +14,8 @@ type SP = { [k: string]: string | string[] | undefined }
  * 행 색 (2026-10-06 요청: 표가 잘 안 보인다) — 구간마다 다른 바탕색으로 구분한다.
  * 왼쪽 고정 칸도 같은 색으로 칠해야 가로로 넘길 때 글자가 비치지 않는다.
  */
-function rowStyle(key: string): { bg: string; text: string } {
+function rowStyle(key: string, tone?: string): { bg: string; text: string } {
+  if (tone === 'group') return { bg: 'bg-slate-100', text: 'font-semibold text-slate-800' }
   if (key.startsWith('sales_')) return { bg: 'bg-sky-100', text: 'font-semibold text-slate-900' }
   if (key.startsWith('cogs_')) return { bg: 'bg-white', text: 'text-slate-700' }
   if (key.startsWith('gross_')) return { bg: 'bg-amber-100', text: 'font-semibold text-slate-900' }
@@ -91,7 +92,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                 {lines.map((ln) => {
                   const total = sumIdx(ln.values)
                   const totalBase = ln.pctBase ? sumIdx(ln.pctBase) : 0
-                  const st = rowStyle(ln.key)
+                  const st = rowStyle(ln.key, ln.tone)
                   return (
                     <tr key={ln.key} data-row={ln.key} className={cn('border-b border-slate-200 last:border-0', st.bg, st.text, st.bg === 'bg-white' && 'hover:bg-sky-50')}>
                       <td className={cn('sticky left-0 z-10 whitespace-nowrap border-r border-slate-300 px-4 py-1.5', st.bg, ln.level === 1 && 'pl-6', ln.level === 2 && 'pl-9')}>

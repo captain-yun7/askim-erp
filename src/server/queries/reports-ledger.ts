@@ -172,7 +172,7 @@ export type LedgerLine = {
   /** 들여쓰기 수준: 0 주요 행, 1 소계, 2 과목 */
   level: 0 | 1 | 2
   /** 강조 스타일 */
-  tone?: 'sales' | 'profit' | 'operating' | 'net' | 'muted'
+  tone?: 'sales' | 'profit' | 'operating' | 'net' | 'muted' | 'group'
   /** 월별 값 (index 0 = 1월) */
   values: number[]
   /** (%) 분모 — 월별 값. 없으면 % 미표시 */
@@ -237,10 +237,12 @@ export function buildLedgerLines(report: LedgerReport): LedgerLine[] {
       values: catValues(c.id),
       pctBase: salesCash,
     })),
+    // 세금 등 판관비 외 — 변동비처럼 소계 색·굵게 (2026-12-14 요청)
     ...nonOp.map((c) => ({
       key: `cat_${c.id}`,
       label: `(${c.nameKo})`,
-      level: 2 as const,
+      level: 1 as const,
+      tone: 'group' as const,
       values: catValues(c.id),
       pctBase: salesCash,
     })),
