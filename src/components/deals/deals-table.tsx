@@ -525,7 +525,7 @@ function InlineSettlement({ dealId, year, month, day, enabled }: { dealId: strin
           setEditing(false)
           const next = parseSettlement(e.target.value)
           if (!next) {
-            toast.error('결산연월일은 2026-10-30 처럼 입력해 주세요')
+            toast.error('결산연월일은 261030 또는 2026-10-30 처럼 입력해 주세요')
             return
           }
           if (next.year === year && next.month === month && next.day === day) return

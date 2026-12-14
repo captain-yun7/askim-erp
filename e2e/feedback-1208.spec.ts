@@ -34,7 +34,7 @@ test('행 추가 — 결산연월일을 넣으면 저장되고, 잘못 넣으면
   await item()
   await settle.fill('2026-02-30')
   await save.click()
-  await expect(page.getByText('결산연월일은 2026-10-30 처럼 입력해 주세요')).toBeVisible()
+  await expect(page.getByText('결산연월일은 261030 또는 2026-10-30 처럼 입력해 주세요')).toBeVisible()
   expect(settlementOf('E2E1208-A')).toBeUndefined()
 
   // 일까지

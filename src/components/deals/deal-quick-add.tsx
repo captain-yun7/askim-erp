@@ -57,7 +57,7 @@ export function DealQuickAdd({
     }
     const settle = parseSettlement(form.settlement)
     if (!settle) {
-      toast.error('결산연월일은 2026-10-30 처럼 입력해 주세요')
+      toast.error('결산연월일은 261030 또는 2026-10-30 처럼 입력해 주세요')
       return
     }
     const sales = Number(form.salesAmountNet.replace(/,/g, '')) || 0

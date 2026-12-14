@@ -37,7 +37,7 @@ test('결산연월일 — 목록에서 2026-10-30 으로 고치면 날짜까지 
   await cell().getByTitle('클릭해서 결산연월일 수정').click()
   await cell().getByLabel('결산연월일 입력').fill('2026-02-30')
   await cell().getByLabel('결산연월일 입력').press('Enter')
-  await expect(page.getByText('결산연월일은 2026-10-30 처럼 입력해 주세요')).toBeVisible()
+  await expect(page.getByText('결산연월일은 261030 또는 2026-10-30 처럼 입력해 주세요')).toBeVisible()
   await expect(cell()).toContainText('2026-10-30')
 
   // 거래 화면에도 결산일
