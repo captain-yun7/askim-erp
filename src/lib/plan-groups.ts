@@ -20,3 +20,11 @@ export const PLAN_GROUP_LABEL = Object.fromEntries(PLAN_GROUPS.map((g) => [g.cod
 
 export const PRIORITIES = ['상', '중', '하'] as const
 export type Priority = (typeof PRIORITIES)[number]
+
+/**
+ * 거래 입력 때 고를 수 있는 상품구분 — 매출목표 구분에 연결된 것만 (2026-12-15 요청: IP·매입건 등은 입력 목록에서 뺌).
+ * 이미 그 상품구분인 거래를 수정할 때는 현재 값을 유지할 수 있게 남긴다.
+ */
+export function selectableCategories<T extends { id: number; planGroup: string | null }>(cats: T[], keepId?: number | null): T[] {
+  return cats.filter((c) => c.planGroup != null || c.id === keepId)
+}

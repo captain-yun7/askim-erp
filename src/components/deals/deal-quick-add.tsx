@@ -8,8 +8,9 @@ import { Input } from '@/components/ui/input'
 import { CounterpartyCombobox } from '@/components/deals/counterparty-combobox'
 import { createDeal } from '@/server/actions/deals'
 import { parseSettlement } from '@/lib/settlement'
+import { selectableCategories } from '@/lib/plan-groups'
 
-type Cat = { id: number; nameKo: string }
+type Cat = { id: number; nameKo: string; planGroup: string | null }
 type User = { id: string; name: string }
 
 /**
@@ -122,7 +123,7 @@ export function DealQuickAdd({
             onChange={(e) => set({ categoryId: e.target.value })}
           >
             <option value="">선택</option>
-            {categories.map((c) => (
+            {selectableCategories(categories).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nameKo}
               </option>

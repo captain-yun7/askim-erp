@@ -27,6 +27,7 @@ import { formatKRW } from '@/lib/format'
 import { formatAmountInput } from '@/lib/loose-date'
 import { AmountInput, truncAmount } from '@/components/ui/amount-input'
 import { cn } from '@/lib/utils'
+import { selectableCategories } from '@/lib/plan-groups'
 
 /**
  * 입력 항목 제목 (2026-09-16 피드백): 비고 외 모든 제목에 필수표시(*), 회계팀이 채우는 항목은 빨간 '(회계팀 입력)'.
@@ -48,7 +49,7 @@ function FL({ children, optional, accounting }: { children: React.ReactNode; opt
 const isNoneParty = (label: string | null | undefined) => /^\(?\s*(매출처|매입처)\s*없음\s*\)?$/.test(label?.trim() ?? '')
 
 type Lookups = {
-  categories: { id: number; nameKo: string; commissionRate: string | null }[]
+  categories: { id: number; nameKo: string; commissionRate: string | null; planGroup: string | null }[]
   accounts: { id: number; nameKo: string }[]
   salesMethods: { id: number; nameKo: string }[]
   users: { id: string; name: string; dealCodePrefix: string | null }[]
@@ -348,7 +349,7 @@ export function DealForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {lookups.categories.map((c) => (
+                {selectableCategories(lookups.categories, initial?.categoryId).map((c) => (
                   <SelectItem key={c.id} value={String(c.id)}>
                     {c.nameKo}
                   </SelectItem>
