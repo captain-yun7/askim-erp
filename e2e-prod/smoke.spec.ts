@@ -215,3 +215,14 @@ test('거래 11/02 요청 — 짧은 날짜 2610·칸 제목 정렬·색 구분 
   expect(await page.locator('thead th[data-side=sales]').count()).toBe(2)
   expect(await page.locator('thead th[data-side=purchase]').count()).toBe(6) // 11/09 매체사·매입·부가세·총매입 추가
 })
+
+test('매출목표 협찬·팝업·기타 구분, 미지정엔 IP·매입건만 (2026-12-15, 읽기만)', async ({ page }) => {
+  await page.goto('/reports/plan?year=2026')
+  for (const [label, cat] of [['협찬', '협찬/자사'], ['팝업', '팝업'], ['기타', '기타/자사']]) {
+    await expect(page.locator('tr').filter({ hasText: cat }).filter({ has: page.getByText(label, { exact: true }) })).toHaveCount(1)
+  }
+  const none = page.getByText(/목표군 미지정 \(/)
+  await expect(none).not.toContainText('협찬')
+  await expect(none).not.toContainText('팝업')
+  await expect(none).not.toContainText('기타')
+})
