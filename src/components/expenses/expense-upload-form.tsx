@@ -2,7 +2,7 @@
 
 import { listHref } from '@/lib/list-return'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useEffect, useEffectEvent, useState, useTransition } from 'react'
 import { FileSpreadsheet, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -35,6 +35,10 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    readFile(file)
+  }
+
+  function readFile(file: File) {
     setFileName(file.name)
     const fd = new FormData()
     fd.set('file', file)
@@ -50,6 +54,54 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
       setOnly(null)
     })
   }
+
+  // 파일 선택 + 끌어다 놓기 (2026-12-15 요청) — 화면 어디에 놓아도 받는다(브라우저가 파일을 열어 버리지 않게)
+  const [dragging, setDragging] = useState(false)
+  const onDropFile = useEffectEvent((file: File) => {
+    if (pending) return
+    if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+      toast.error('엑셀 파일(.xlsx)만 올릴 수 있습니다')
+      return
+    }
+    readFile(file)
+  })
+
+  useEffect(() => {
+    let depth = 0
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files')
+    const enter = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      depth += 1
+      setDragging(true)
+    }
+    const over = (e: DragEvent) => {
+      if (hasFiles(e)) e.preventDefault()
+    }
+    const leave = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      depth = Math.max(0, depth - 1)
+      if (depth === 0) setDragging(false)
+    }
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      depth = 0
+      setDragging(false)
+      const file = e.dataTransfer?.files?.[0]
+      if (file) onDropFile(file)
+    }
+    window.addEventListener('dragenter', enter)
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragenter', enter)
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  }, [])
 
   function setCategory(idx: number, id: number | null) {
     setRows((p) => p.map((r, i) => (i === idx ? { ...r, categoryId: id, categoryName: categories.find((c) => c.id === id)?.nameKo ?? null } : r)))
@@ -102,11 +154,12 @@ export function ExpenseUploadForm({ categories }: { categories: { id: number; na
               htmlFor="upload-file"
               className={cn(
                 'flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 text-sm hover:bg-accent/40',
+                dragging && 'border-primary bg-accent/60 ring-2 ring-primary/30',
                 pending && 'pointer-events-none opacity-50',
               )}
             >
               <FileSpreadsheet className="size-4 text-muted-foreground" />
-              {fileName || '파일 선택'}
+              {dragging ? '여기에 놓으세요' : fileName || '파일 선택 또는 끌어다 놓기'}
               <input id="upload-file" type="file" accept=".xlsx,.xls,.csv" className="sr-only" onChange={onFile} disabled={pending} />
             </label>
           </div>
