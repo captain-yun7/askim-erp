@@ -8,6 +8,10 @@ export const PLAN_GROUPS = [
   { code: 'sales_agency',    label: '영업대행' },
   { code: 'fanclub',         label: '팬클럽 매체' },
   { code: 'china',           label: '중국사업' },
+  // 2026-12-15 요청: 목표군 미지정이던 협찬·팝업·기타도 구분으로
+  { code: 'sponsorship',     label: '협찬' },
+  { code: 'popup',           label: '팝업' },
+  { code: 'etc',             label: '기타' },
 ] as const
 
 export type PlanGroupCode = (typeof PLAN_GROUPS)[number]['code']
