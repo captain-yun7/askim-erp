@@ -12,7 +12,7 @@ import { canAccessBackoffice, canViewBankInfo, canViewCommission, getSessionUser
 import { entityInfo } from '@/lib/entity'
 import { formatSettlement } from '@/lib/settlement'
 import { incentivePercentText, incentiveRate, incentiveTotal, profitKrw } from '@/lib/incentive'
-import { toXlsx, type XlsxCell } from '@/lib/xlsx'
+import { toXlsx, type XlsxCell, type XlsxNote } from '@/lib/xlsx'
 import type { XlsxResult } from '@/server/actions/report-export'
 import { audit } from '@/server/audit'
 
@@ -50,6 +50,14 @@ export async function exportDealsXlsx(filters: DealListFilters): Promise<XlsxRes
       '손익', ...(foreign ? ['손익(KRW)'] : []), '인센티브(%)', '성과급',
       '매체사 은행', '매체사 계좌번호', '매체사 예금주',
     ]
+
+    // 매출·매입 비고는 화면처럼 금액 칸에 메모로 (2026-12-16 요청)
+    const salesCol = headers.indexOf('매출')
+    const purchaseCol = headers.indexOf('매입')
+    const notes: XlsxNote[] = rows.flatMap((r, i) => [
+      ...(r.salesMemo?.trim() ? [{ r: i + 1, c: salesCol, text: `매출 비고: ${r.salesMemo.trim()}` }] : []),
+      ...(r.purchaseMemo?.trim() ? [{ r: i + 1, c: purchaseCol, text: `매입 비고: ${r.purchaseMemo.trim()}` }] : []),
+    ])
 
     const body = rows.map((r): XlsxCell[] => {
       const hasSales = parseFloat(r.salesAmountNet ?? '0') !== 0
@@ -93,7 +101,7 @@ export async function exportDealsXlsx(filters: DealListFilters): Promise<XlsxRes
     const filename = `거래_${filters.year ?? (filters.years?.length ? filters.years.join('-') : '전체')}.xlsx`
     await audit({ action: 'export.xlsx', targetType: 'export', targetLabel: filename, summary: `엑셀 다운로드 ${filename} (${rows.length}건)`, detail: filters })
     const widths = headers.map((h) => (h === '품목명' ? 36 : h === '발행처' || h === '매체사' || h === '실광고주' ? 24 : 14))
-    return { ok: true, filename, base64: toXlsx([{ name: '거래', rows: [headers, ...body], widths }]) }
+    return { ok: true, filename, base64: toXlsx([{ name: '거래', rows: [headers, ...body], widths, notes }]) }
   } catch (e) {
     console.error('exportDealsXlsx', e)
     return { error: '내보내기 실패' }
