@@ -221,8 +221,11 @@ test('매출목표 협찬·팝업·기타 구분, 미지정엔 IP·매입건만 
   for (const [label, cat] of [['협찬', '협찬/자사'], ['팝업', '팝업'], ['기타', '기타/자사']]) {
     await expect(page.locator('tr').filter({ hasText: cat }).filter({ has: page.getByText(label, { exact: true }) })).toHaveCount(1)
   }
+  // 미지정 매출이 0이면 줄 자체가 없다 (고객이 IP 거래를 옮긴 뒤 2026-12-16)
   const none = page.getByText(/목표군 미지정 \(/)
-  await expect(none).not.toContainText('협찬')
-  await expect(none).not.toContainText('팝업')
-  await expect(none).not.toContainText('기타')
+  if (await none.count()) {
+    await expect(none).not.toContainText('협찬')
+    await expect(none).not.toContainText('팝업')
+    await expect(none).not.toContainText('기타')
+  }
 })
