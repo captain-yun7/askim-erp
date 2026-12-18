@@ -36,7 +36,6 @@ export default async function NewDealPage({ searchParams }: { searchParams: Prom
         currency: source.currency,
         salesMethodId: source.salesMethodId,
         issuerCounterpartyId: source.issuerCounterpartyId,
-        advertiserCounterpartyId: source.advertiserCounterpartyId,
         advertiserName: source.advertiserName,
         itemName: source.itemName,
         salesAmountNet: source.salesAmountNet,
