@@ -81,6 +81,10 @@ export function DealsFilters({
             if (e.key === 'Enter')
               update({ q: (e.target as HTMLInputElement).value })
           }}
+          // 다 지우면 Enter 없이 바로 검색 해제 — 지운 검색어가 남아 칸 필터 검색이 0건이 되던 문제 (2026-12-17)
+          onChange={(e) => {
+            if (e.target.value === '' && currentFilterParams('/deals').has('q')) update({ q: undefined })
+          }}
         />
       </div>
 

@@ -156,6 +156,8 @@ export async function createDeal(raw: unknown) {
     return { error: parsed.error.issues[0]?.message ?? '검증 실패' }
   }
   const data = parsed.data
+  // 실광고주는 advertiserName 만 쓴다 — 예전 광고주 거래처 칸이 남으면 비워 둔 실광고주 자리에 다시 뜬다 (2026-12-17)
+  data.advertiserCounterpartyId = null
   if (!isValidSettlementDay(data.settlementYear, data.settlementMonth, data.settlementDay)) return { error: '결산일이 없는 날짜입니다' }
   await keepFixedIncentive(data)
   // 영업은 본인 거래만 등록 (담당자 강제)
@@ -240,6 +242,7 @@ export async function updateDeal(id: string, raw: unknown) {
     return { error: '거래 완료 처리는 회계만 가능합니다' }
   }
 
+  if (parsed.data.advertiserName !== undefined) parsed.data.advertiserCounterpartyId = null
   fillGross(parsed.data)
   parsed.data.fxRate = await autoFxRate(parsed.data, existing)
   await db
