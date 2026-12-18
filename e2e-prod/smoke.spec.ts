@@ -155,6 +155,7 @@ test('보증금 상태 넷·보유자산 없음·칸 제목(2026-10-28), 담당�
   await expect(page.getByRole('columnheader', { name: '거래처(매체명)' })).toBeVisible()
   await expect(page.locator('tbody tr[data-kind=asset]')).toHaveCount(0)
   await page.getByRole('button', { name: '상태 골라 보기' }).click()
+  await expect(page.locator('[data-slot=deposit-status-filter]').getByRole('menuitemcheckbox').first()).toBeVisible()
   const names = (await page.locator('[data-slot=deposit-status-filter]').getByRole('menuitemcheckbox').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim())
   expect(names).toEqual(['보유', '계약중', '반환완료', '계약종료'])
   await page.keyboard.press('Escape')
