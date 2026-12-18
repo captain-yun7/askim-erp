@@ -230,3 +230,25 @@ test('매출목표 협찬·팝업·기타 구분, 미지정엔 IP·매입건만 
     await expect(none).not.toContainText('기타')
   }
 })
+
+test('12/17 거래 검색 — 지우면 바로 해제, 다른 메뉴에서 뒤로가기로 오면 비움, 실광고주 빈 거래에 광고주 안 뜸', async ({ page }) => {
+  await openDeals(page, '?year=all')
+  const search = page.getByPlaceholder('거래코드, 거래처, 품목 검색...')
+  await search.fill('AW261202')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/q=AW261202/)
+  const row = page.locator('[data-slot=deals-scroll] tbody tr', { has: page.locator('td:first-child a', { hasText: /^AW261202$/ }) })
+  await expect(row).toHaveCount(1)
+  await expect(row).not.toContainText('→')
+  await search.fill('')
+  await expect(page).not.toHaveURL(/q=/)
+
+  await search.fill('AW261202')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/q=AW261202/)
+  await page.locator('aside').getByRole('link', { name: '거래처', exact: true }).click()
+  await page.waitForURL(/\/counterparties/)
+  await page.goBack()
+  await expect(page).toHaveURL((u) => u.pathname === '/deals' && !u.searchParams.has('q'))
+  await expect(search).toHaveValue('')
+})
