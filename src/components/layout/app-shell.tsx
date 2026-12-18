@@ -3,6 +3,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect } from 'react'
+import { trackPath } from '@/lib/list-return'
 import {
   FileBarChart,
   LayoutDashboard,
@@ -93,6 +95,7 @@ export function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
+  useEffect(() => trackPath(pathname), [pathname])
   // 영업: 거래·거래처·보증금만 (2026-08-25 회의)
   const sections =
     user.role === 'admin'
