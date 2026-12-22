@@ -41,11 +41,13 @@ function haystack(m: MediaRow) {
     .toLowerCase()
 }
 
-/** 가격 칸 3개 — 매입가 · 입금가(Net) · 판매가(Gross) (2026-11-09 요청, 매입가가 가장 중요해서 굵게) */
+/** 가격 칸 — 매입가 · 입금가(Net) · 판매가(Gross) (2026-11-09 요청, 매입가가 가장 중요해서 굵게) + 제작비 입금가 · 판매가 (2026-12-23 요청) */
 const PRICE_COLS = [
   { type: 'landlord', label: '매입가', bold: true },
   { type: 'net', label: '입금가(Net)', bold: false },
   { type: 'sale', label: '판매가(Gross)', bold: false },
+  { type: 'prod_net', label: '제작비 입금가', bold: false },
+  { type: 'prod_sale', label: '제작비 판매가', bold: false },
 ] as const
 
 function PriceCell({ m, type, bold }: { m: MediaRow; type: (typeof PRICE_COLS)[number]['type']; bold: boolean }) {
@@ -59,7 +61,7 @@ function PriceCell({ m, type, bold }: { m: MediaRow; type: (typeof PRICE_COLS)[n
     >
       {first ? (
         <>
-          {/* 면·기간은 금액 위 작은 줄로 — 칸 3개가 좁은 화면에도 들어가게 */}
+          {/* 면·기간은 금액 위 작은 줄로 — 칸 여러 개가 좁은 화면에도 들어가게 */}
           {first.label && <div className="text-[11px] leading-tight text-muted-foreground">{first.label}</div>}
           {first.amount == null ? (
             <span className="text-[11.5px] text-muted-foreground">{first.note ?? '-'}</span>
@@ -202,7 +204,7 @@ export function MediaBoard({ rows, editable = false }: { rows: MediaRow[]; edita
           <TableBody>
             {shown.length === 0 && (
               <TableRow>
-                <TableCell colSpan={editable ? 13 : 11} className="py-12 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={editable ? 15 : 13} className="py-12 text-center text-sm text-muted-foreground">
                   {rows.length ? '조건에 맞는 매체가 없습니다' : '등록된 매체가 없습니다'}
                 </TableCell>
               </TableRow>

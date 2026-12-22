@@ -1,12 +1,12 @@
 import type { MediaPriceType } from '@/lib/db/schema/media'
 
-/** 엑셀 칸 이름 그대로 */
+/** 엑셀 칸 이름 — 제작비 두 칸은 목록 제목과 같게 (2026-12-23) */
 export const PRICE_TYPE_LABEL: Record<MediaPriceType, string> = {
   sale: '판매가(Gross)',
   net: '입금가(Net)',
   landlord: '건물주 매입가',
-  prod_sale: '제작 판매가',
-  prod_net: '제작 입금가',
+  prod_sale: '제작비 판매가',
+  prod_net: '제작비 입금가',
 }
 
 export const MEDIA_STATUSES = ['운영 중', '검토 중', '중단', '계약 종료']
