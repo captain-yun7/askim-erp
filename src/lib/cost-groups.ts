@@ -8,3 +8,6 @@ export const COST_GROUP_LABEL: Record<CostGroup, string> = {
   non_operating: '판관비 외(세금 등)',
   excluded: '리포트 제외',
 }
+
+/** 기부금 리포트·엑셀 업로드가 코드로 찾아 쓰는 항목 — 지울 수 없다 (명칭은 바꿀 수 있음) */
+export const PROTECTED_EXPENSE_CODES = ['donation', 'other_var']

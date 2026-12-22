@@ -35,6 +35,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'user.reset_password': '비밀번호 초기화',
   'profile.update': '내 프로필 변경',
   'lookup.update': '마스터 수정',
+  'lookup.create': '마스터 추가',
+  'lookup.delete': '마스터 삭제',
   'plan.save': '매출목표/잔액 저장',
   'setting.update': '설정 변경',
   'entity.switch': '법인 전환',

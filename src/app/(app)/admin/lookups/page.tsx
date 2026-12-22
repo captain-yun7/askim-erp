@@ -13,6 +13,8 @@ import {
   SimpleLookupEditor,
 } from '@/components/admin/lookup-editor'
 import {
+  createExpenseCategory,
+  deleteExpenseCategory,
   updateAccount,
   updateDealCategory,
   updateExpenseCategory,
@@ -112,6 +114,8 @@ export default async function AdminLookupsPage() {
             displayOrder: e.displayOrder,
           }))}
           action={updateExpenseCategory}
+          createAction={createExpenseCategory}
+          deleteAction={deleteExpenseCategory}
         />
       </Section>
     </div>
