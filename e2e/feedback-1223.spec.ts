@@ -83,6 +83,15 @@ test('마스터 — 거래항목 추가, 쓰는 중이면 삭제 막힘, 안 쓰
   await page.goto('/reports/ledger')
   await expect(page.getByText(`(${CAT})`).first()).toBeVisible()
 
+  // 판관비 입력 화면에서 고를 수 있다
+  const picks = async () => {
+    await page.goto('/expenses/new')
+    await page.getByRole('combobox').filter({ hasText: /선택|항목/ }).first().click()
+    await expect(page.getByRole('option', { name: '식대비' })).toBeVisible()
+    return page.getByRole('option', { name: CAT }).count()
+  }
+  expect(await picks()).toBe(1)
+
   // 엑셀 업로드가 새 명칭을 알아본다
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['지출일', '품목', '합계', '거래처', '거래항목'], ['2026-12-01', 'E2E업로드1223', 1000, 'E2E', CAT]]), 'S')
@@ -103,4 +112,5 @@ test('마스터 — 거래항목 추가, 쓰는 중이면 삭제 막힘, 안 쓰
   await del.click()
   await expect(del).toHaveCount(0)
   expect(JSON.parse(sqlRun(`select count(*)::int n from expense_category where name_ko='${CAT}'`))[0].n).toBe(0)
+  expect(await picks()).toBe(0)
 })
