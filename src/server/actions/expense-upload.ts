@@ -46,6 +46,9 @@ export async function previewExpenseUpload(formData: FormData): Promise<{ previe
 
   const cats = await db.select({ id: expenseCategory.id, code: expenseCategory.code, nameKo: expenseCategory.nameKo }).from(expenseCategory)
   const byCode = new Map(cats.map((c) => [c.code, c]))
+  // 마스터 명칭과 같으면 그 항목이 우선 — 마스터에서 추가하거나 이름을 바꾼 항목도 인식 (2026-12-23 요청)
+  const nameKey = (s: string) => s.replace(/[\s()（）]/g, '')
+  const byName = new Map(cats.map((c) => [nameKey(c.nameKo), c]))
 
   // 파일 날짜 범위의 기존 지출과 비교
   const dates = parsed.rows.map((r) => r.expenseDate).sort()
@@ -57,8 +60,9 @@ export async function previewExpenseUpload(formData: FormData): Promise<{ previe
   const seenInFile = new Set<string>()
 
   const rows: PreviewRow[] = parsed.rows.map((r) => {
-    const cat = byCode.get(r.categoryCode)
-    const unmatched = r.categoryCode === 'other_var' && r.categoryRaw != null && !/기타/.test(r.categoryRaw)
+    const named = r.categoryRaw ? byName.get(nameKey(r.categoryRaw)) : undefined
+    const cat = named ?? byCode.get(r.categoryCode)
+    const unmatched = !named && r.categoryCode === 'other_var' && r.categoryRaw != null && !/기타/.test(r.categoryRaw)
     const key = dupKey(r)
     const duplicate = existingKeys.has(key) || seenInFile.has(key)
     seenInFile.add(key)
