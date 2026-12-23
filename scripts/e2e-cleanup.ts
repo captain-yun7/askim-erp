@@ -1,11 +1,12 @@
 import './_env'
 import { eq, like, or } from 'drizzle-orm'
 import { db } from '@/lib/db/client'
-import { appSetting, attachment, counterparty, deal, deposit, expense, media, mediaOption, users } from '@/lib/db/schema'
+import { appSetting, attachment, counterparty, deal, deposit, expense, expenseCategory, media, mediaOption, users } from '@/lib/db/schema'
 
 async function main() {
   const d = await db.delete(deal).where(like(deal.itemName, 'E2E거래%')).returning({ id: deal.id })
   const e = await db.delete(expense).where(like(expense.itemName, 'E2E%')).returning({ id: expense.id })
+  await db.delete(expenseCategory).where(like(expenseCategory.nameKo, 'E2E%'))
   const c = await db.delete(counterparty).where(like(counterparty.name, 'E2E거래처%')).returning({ id: counterparty.id })
   const dep = await db.delete(deposit).where(like(deposit.counterpartyName, 'E2E거래처%')).returning({ id: deposit.id })
   await db.delete(attachment).where(like(attachment.filename, 'sample.pdf'))

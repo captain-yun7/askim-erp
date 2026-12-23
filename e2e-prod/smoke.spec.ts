@@ -186,9 +186,9 @@ test('매체관리(2026-11-02) — 메뉴·목록 114건 이상·삼연빌딩 �
   expect(Number((await page.locator('[data-slot=media-count]').innerText()).replace(/\D/g, ''))).toBeGreaterThanOrEqual(114)
   // 11/17 — 매체 담당자는 편집자에게만 (점검 계정은 viewer)
   await expect(page.getByRole('columnheader', { name: '매체 담당자' })).toHaveCount(0)
-  // 11/09 — 가격 칸 3개
+  // 11/09 — 가격 칸 3개, 12/23 — 제작비 2칸
   const heads = await page.locator('thead th').allInnerTexts()
-  expect(heads).toEqual(expect.arrayContaining(['매입가', '입금가(Net)', '판매가(Gross)']))
+  expect(heads).toEqual(expect.arrayContaining(['매입가', '입금가(Net)', '판매가(Gross)', '제작비 입금가', '제작비 판매가']))
   await page.getByRole('link', { name: '삼연빌딩' }).click()
   await page.waitForURL(/\/media\/\d+/)
   await expect(page.locator('[data-price-type=net] [data-slot=price-line]')).toHaveCount(4)

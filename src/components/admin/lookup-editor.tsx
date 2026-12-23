@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { COST_GROUPS, COST_GROUP_LABEL, type CostGroup } from '@/lib/cost-groups'
+import { COST_GROUPS, COST_GROUP_LABEL, PROTECTED_EXPENSE_CODES, type CostGroup } from '@/lib/cost-groups'
 import { PLAN_GROUPS } from '@/lib/plan-groups'
 import { Input } from '@/components/ui/input'
 import {
@@ -282,32 +283,62 @@ export type ExpenseCategoryRow = {
   displayOrder: number
 }
 
+type ExpenseCategoryDraft = { nameKo: string; costGroup: CostGroup; displayOrder: string }
+const EMPTY_EXPENSE_CATEGORY: ExpenseCategoryDraft = { nameKo: '', costGroup: 'variable', displayOrder: '' }
+
 export function ExpenseCategoryEditor({
   rows,
   action,
+  createAction,
+  deleteAction,
 }: {
   rows: ExpenseCategoryRow[]
   action: (
     id: number,
     raw: { nameKo: string; costGroup: CostGroup; displayOrder: number },
   ) => Promise<ActionResult>
+  createAction: (raw: {
+    nameKo: string
+    costGroup: CostGroup
+    displayOrder: number | null
+  }) => Promise<ActionResult>
+  deleteAction: (id: number) => Promise<ActionResult>
 }) {
   const { pending, savingId, save } = useSaver()
-  const [state, setState] = useState(() =>
-    Object.fromEntries(
-      rows.map((r) => [
-        r.id,
-        {
-          nameKo: r.nameKo,
-          costGroup: r.costGroup,
-          displayOrder: String(r.displayOrder),
-        },
-      ]),
-    ),
-  )
+  // 고친 칸만 담는다 — 추가한 행은 서버에서 새로 내려온 값으로 그린다
+  const [edits, setEdits] = useState<Record<number, Partial<ExpenseCategoryDraft>>>({})
+  const [draft, setDraft] = useState<ExpenseCategoryDraft>(EMPTY_EXPENSE_CATEGORY)
+  const [changing, startChange] = useTransition()
 
-  function set(id: number, patch: Partial<(typeof state)[number]>) {
-    setState((p) => ({ ...p, [id]: { ...p[id], ...patch } }))
+  function set(id: number, patch: Partial<ExpenseCategoryDraft>) {
+    setEdits((p) => ({ ...p, [id]: { ...p[id], ...patch } }))
+  }
+
+  function add() {
+    if (changing || !draft.nameKo.trim()) return
+    startChange(async () => {
+      const order = draft.displayOrder.trim()
+      const res = await createAction({
+        nameKo: draft.nameKo,
+        costGroup: draft.costGroup,
+        displayOrder: order ? Number(order) || 0 : null,
+      })
+      if (res.error) {
+        toast.error(res.error)
+        return
+      }
+      toast.success('추가되었습니다')
+      setDraft(EMPTY_EXPENSE_CATEGORY)
+    })
+  }
+
+  function remove(r: ExpenseCategoryRow) {
+    if (!confirm(`'${r.nameKo}' 항목을 삭제할까요?`)) return
+    startChange(async () => {
+      const res = await deleteAction(r.id)
+      if (res.error) toast.error(res.error)
+      else toast.success('삭제되었습니다')
+    })
   }
 
   return (
@@ -319,14 +350,14 @@ export function ExpenseCategoryEditor({
             <TableHead>명칭</TableHead>
             <TableHead className="w-40">구분</TableHead>
             <TableHead className="w-20">순서</TableHead>
-            <TableHead className="w-20 text-right" />
+            <TableHead className="w-28 text-right" />
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map((r) => {
-            const s = state[r.id]
+            const s = { nameKo: r.nameKo, costGroup: r.costGroup, displayOrder: String(r.displayOrder), ...edits[r.id] }
             return (
-              <TableRow key={r.id} className="hover:bg-transparent">
+              <TableRow key={r.id} data-expense-category={r.code} className="hover:bg-transparent">
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {r.code}
                 </TableCell>
@@ -375,10 +406,65 @@ export function ExpenseCategoryEditor({
                   >
                     저장
                   </Button>
+                  {!PROTECTED_EXPENSE_CODES.includes(r.code) && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="ml-1 size-7 text-muted-foreground"
+                      aria-label={`${r.nameKo} 삭제`}
+                      title="삭제"
+                      disabled={changing}
+                      onClick={() => remove(r)}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             )
           })}
+          <TableRow data-slot="expense-category-new" className="hover:bg-transparent">
+            <TableCell className="text-xs text-muted-foreground">새 항목</TableCell>
+            <TableCell>
+              <Input
+                className="h-8"
+                aria-label="새 거래항목 명칭"
+                placeholder="추가할 명칭"
+                value={draft.nameKo}
+                onChange={(e) => setDraft((p) => ({ ...p, nameKo: e.target.value }))}
+                onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && add()}
+              />
+            </TableCell>
+            <TableCell>
+              <select
+                className="h-8 w-full rounded-md border bg-background px-2 text-xs"
+                aria-label="새 거래항목 구분"
+                value={draft.costGroup}
+                onChange={(e) => setDraft((p) => ({ ...p, costGroup: e.target.value as CostGroup }))}
+              >
+                {COST_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {COST_GROUP_LABEL[g]}
+                  </option>
+                ))}
+              </select>
+            </TableCell>
+            <TableCell>
+              <Input
+                className="h-8"
+                aria-label="새 거래항목 순서"
+                placeholder="자동"
+                inputMode="numeric"
+                value={draft.displayOrder}
+                onChange={(e) => setDraft((p) => ({ ...p, displayOrder: e.target.value }))}
+              />
+            </TableCell>
+            <TableCell className="text-right">
+              <Button size="sm" className="h-7 text-xs" disabled={changing || !draft.nameKo.trim()} onClick={add}>
+                추가
+              </Button>
+            </TableCell>
+          </TableRow>
         </TableBody>
       </Table>
     </div>
